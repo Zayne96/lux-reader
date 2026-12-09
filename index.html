@@ -93,6 +93,19 @@ summary::-webkit-details-marker{display:none}
 .set select,.set input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:12px;padding:10px 14px;color:var(--ink);-webkit-appearance:none;appearance:none}
 .set select{background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 19px) 55%,calc(100% - 14px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
 .set .btn{padding:10px 16px;font-size:14px}
+#xopen{position:absolute;right:-8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid var(--edge);color:var(--ink);transition:background .2s}
+#xopen:hover{background:rgba(255,255,255,.13)}
+.ctl{position:relative}
+#exp{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(8,7,12,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.xbox{width:min(440px,100%);max-height:100%;overflow:auto;padding:24px;border-radius:24px;background:rgba(28,26,38,.94);border:1px solid var(--edge);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.xbox h2{font:600 24px var(--serif);margin:0 0 8px}
+.xp{margin:0 0 16px;color:var(--dim);font-size:14px}
+.xbox label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--dim);margin-bottom:14px}
+.xbox select,.xbox input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:12px;padding:10px 14px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.xrow{display:flex;gap:10px}
+.xbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+#xmsg{margin-top:14px;font-size:14px;color:var(--amber);min-height:20px;word-break:break-word}
+#xrun .bar{margin:0 0 14px}
 .hide{display:none!important}
 @media (max-width:820px){:root{--side:0px}
 .app{grid-template-columns:1fr}
@@ -139,7 +152,7 @@ summary::-webkit-details-marker{display:none}
 <button id="prev" aria-label="Previous sentence"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button class="play" id="pp" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
 <button id="next" aria-label="Next sentence"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-</div>
+<button id="xopen" aria-label="Save as audio" title="Save as audio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button></div>
 <details><summary>Voice and pacing</summary><div class="set">
 <label>Voice<select id="voice"></select></label>
 <label>Speed<select id="speed"><option>0.8</option><option>0.9</option><option selected>1</option><option>1.1</option><option>1.25</option><option>1.5</option></select></label>
@@ -148,6 +161,19 @@ summary::-webkit-details-marker{display:none}
 <label>Go to page<span style="display:flex;gap:8px"><input id="gopage" inputmode="numeric" placeholder="e.g. 42" style="min-width:0"><button class="btn ghost" id="go">Go</button></span></label>
 </div></details></div></div>
 
+<div id="exp" class="hide" role="dialog" aria-modal="true" aria-labelledby="xt"><div class="xbox">
+<h2 id="xt">Save as audio</h2>
+<p class="xp">Turns the reading into one audio file in your chosen voice, so you can listen offline with no streaming. Keep this screen open and awake while it works.</p>
+<div id="xctl">
+<label>What to save<select id="xrange"><option value="all">The whole document</option><option value="here">From where I am to the end</option><option value="pages">A page range</option></select></label>
+<div id="xpages" class="xrow hide"><label style="flex:1">From page<input id="xfrom" inputmode="numeric" placeholder="e.g. 1"></label><label style="flex:1">To page<input id="xto" inputmode="numeric" placeholder="end"></label></div>
+<p class="xp" id="xest"></p>
+<div class="xbtns"><button class="btn" id="xgo">Start</button><button class="btn ghost" id="xclose">Close</button></div>
+</div>
+<div id="xrun" class="hide"><div class="bar" id="xbar"><b></b></div><div class="xbtns"><button class="btn ghost" id="xstop">Stop and keep what is done</button></div></div>
+<div id="xdone" class="hide"><div class="xbtns"><button class="btn" id="xdl">Download</button><button class="btn ghost hide" id="xshare">Share or save to Files</button><button class="btn ghost" id="xagain">Back</button></div></div>
+<div id="xmsg" role="status"></div>
+</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -311,6 +337,7 @@ const ICO_PLAY='<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="curre
 function ui(){$("#pp").innerHTML=playing?ICO_PAUSE:ICO_PLAY;$("#pp").setAttribute("aria-label",playing?"Pause":"Play")}
 function stop(){run++;playing=false;audio.pause();stopRes&&stopRes();ui()}
 async function playFrom(i){
+  if(exporting){status("Saving audio. Playback is paused until it finishes.");return}
   audio.src=SILENT;audio.play().catch(()=>{}); // unlock audio inside the tap (needed on iPhone)
   stop();const token=run;idx=i;playing=true;ui();
   if(!await loadEngine()){playing=false;ui();return}
@@ -341,6 +368,80 @@ $("#next").onclick=()=>playFrom(Math.min(units.length-1,idx+1));
 if("mediaSession" in navigator){const m=navigator.mediaSession;m.setActionHandler("play",()=>$("#pp").click());m.setActionHandler("pause",()=>$("#pp").click());m.setActionHandler("nexttrack",()=>$("#next").click());m.setActionHandler("previoustrack",()=>$("#prev").click())}
 audio.addEventListener("play",()=>{if("mediaSession" in navigator&&doc)navigator.mediaSession.metadata=new MediaMetadata({title:doc.title,artist:"Lux-Reader"})});
 
+/* audio export */
+let exporting=false,xCancel=false,xBlob=null,xName="",wake=null;
+const xmsg=t=>{$("#xmsg").textContent=t||""};
+const fmtT=sec=>{sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?h+" h "+m+" min":m?m+" min":sec+" s"};
+const pl=u=>u?(u.lb||u.p||""):"";
+async function keepAwake(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(exporting&&document.visibilityState==="visible")keepAwake()});
+function loadScript(u){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=()=>no(new Error("load failed"));document.head.appendChild(e)})}
+async function loadLame(){if(window.lamejs)return;
+  for(const u of ["https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js","https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"]){try{await loadScript(u);if(window.lamejs)return}catch(e){}}
+  throw new Error("Could not load the audio encoder. Check your connection and try again.")}
+function pageIdx(v,last){v=String(v).trim().toLowerCase();if(!v)return -1;const m=u=>(u.lb&&String(u.lb).toLowerCase()===v)||u.p===+v;
+  if(last){for(let i=units.length-1;i>=0;i--)if(m(units[i]))return i;return -1}return units.findIndex(m)}
+function xRange(){const m=$("#xrange").value;let a=0,b=units.length-1;
+  if(m==="here")a=Math.min(idx,b);
+  if(m==="pages"){const f=$("#xfrom").value.trim(),t=$("#xto").value.trim();a=f?pageIdx(f,false):0;b=t?pageIdx(t,true):units.length-1;if(a<0||b<0||b<a)return null}
+  return [a,b,m]}
+function xEst(){const el=$("#xest"),r=units.length?xRange():null;
+  if(!r){el.textContent=units.length?"That page range was not found in this book. Use page numbers shown in the text.":"";return}
+  let ch=0;for(let i=r[0];i<=r[1];i++)ch+=units[i].text.length;
+  const sec=ch/14/(+S.speed||1)+(r[1]-r[0]+1)*.4;
+  el.textContent="About "+fmtT(sec)+" of audio, roughly "+Math.max(1,Math.round(sec*.0078))+" MB. Uses the voice, speed and pauses you have chosen."
+   +(!S.server&&mobile?" This phone makes speech slowly, so a long book can take hours. Saving a page range at a time is safer.":"")}
+function setX(st){$("#xctl").classList.toggle("hide",st!=="idle");$("#xrun").classList.toggle("hide",st!=="run");$("#xdone").classList.toggle("hide",st!=="done");
+  $("#xshare").classList.toggle("hide",!(st==="done"&&navigator.canShare&&xBlob&&navigator.canShare({files:[new File([xBlob],"a.mp3",{type:"audio/mpeg"})]})));
+  if(st==="idle")bar("#xbar",null)}
+function xOpen(){if(!doc)return;stop();xEst();setX(exporting?"run":xBlob?"done":"idle");$("#exp").classList.remove("hide")}
+function xDownload(){if(!xBlob)return;const url=URL.createObjectURL(xBlob),a=document.createElement("a");a.href=url;a.download=xName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000)}
+async function xShare(){try{const f=new File([xBlob],xName,{type:"audio/mpeg"});await navigator.share({files:[f],title:xName})}catch(e){}}
+async function runExport(){
+  if(exporting||!doc)return;
+  const r=xRange();if(!r){xEst();return}
+  const [a,b,mode]=r;
+  stop();flush();await chain.catch(()=>{});
+  exporting=true;xCancel=false;xBlob=null;setX("run");bar("#xbar",0);xmsg("Loading the voice engine...");
+  const parts=[];let enc=null,done=0,failure=null;
+  try{
+    await keepAwake();
+    if(!await loadEngine())throw new Error("The voice engine did not load.");
+    xmsg("Loading the audio encoder...");await loadLame();
+    const total=b-a+1,C=S.server?3:1,t0=Date.now(),q=new Map();let next=a,sr=0;
+    const start=i=>tts.generate(units[i].text,{voice:S.voice,speed:+S.speed});
+    for(let i=a;i<=b;i++){
+      if(xCancel)break;
+      while(q.size<C&&next<=b){const pr=start(next);pr.catch(()=>{});q.set(next,pr);next++}
+      let x;try{x=await q.get(i)}catch(e){x=await start(i)}
+      q.delete(i);
+      if(!enc){sr=x.sampling_rate;enc=new lamejs.Mp3Encoder(1,sr,64)}
+      const f=x.audio,u=units[i],pad=Math.round(sr*(u.h?1:u.end?.8:.28)*S.pause),pcm=new Int16Array(f.length+pad);
+      for(let k=0;k<f.length;k++)pcm[k]=Math.max(-1,Math.min(1,f[k]))*32767;
+      for(let k=0;k<pcm.length;k+=11520){const o=enc.encodeBuffer(pcm.subarray(k,k+11520));if(o.length)parts.push(o)}
+      done++;const el=(Date.now()-t0)/1000;
+      bar("#xbar",Math.round(done/total*100));
+      xmsg("Sentence "+done+" of "+total+(done>=3?". About "+fmtT(el/done*(total-done))+" left.":"."))}
+  }catch(e){failure=e&&e.message?e.message:String(e)}
+  exporting=false;try{wake&&wake.release()}catch(e){}wake=null;
+  if(enc&&parts.length){
+    const o=enc.flush();if(o.length)parts.push(o);
+    xBlob=new Blob(parts,{type:"audio/mpeg"});
+    const base=doc.title.replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim().slice(0,60)||"Lux-Reader";
+    xName=base+(mode==="all"&&done===b-a+1?"":" from page "+(pl(units[a])||a+1))+".mp3";
+    const last=units[a+done-1],complete=done===b-a+1;
+    setX("done");
+    xmsg((complete?"Finished. ":(failure?"Stopped early ("+failure+"). ":"Stopped. "))+"Saved "+done+" of "+(b-a+1)+" sentences, "+(xBlob.size/1048576).toFixed(1)+" MB."
+      +(complete?"":" To carry on, save again from page "+(pl(units[a+done])||pl(last)||"")+"."));
+  }else{setX("idle");xmsg(failure?"Could not save: "+failure:"Nothing was saved.")}
+}
+$("#xopen").onclick=xOpen;$("#xclose").onclick=()=>$("#exp").classList.add("hide");
+$("#xrange").onchange=()=>{$("#xpages").classList.toggle("hide",$("#xrange").value!=="pages");xEst()};
+$("#xfrom").oninput=$("#xto").oninput=xEst;
+$("#xgo").onclick=runExport;$("#xstop").onclick=()=>{xCancel=true;xmsg("Stopping after this sentence...")};
+$("#xdl").onclick=xDownload;$("#xshare").onclick=xShare;
+$("#xagain").onclick=()=>{xBlob=null;xmsg("");setX("idle");xEst()};
+addEventListener("beforeunload",e=>{if(exporting){e.preventDefault();e.returnValue=""}});
 /* settings */
 $("#gpu").checked=!!S.gpu;$("#gpu").onchange=e=>{S.gpu=e.target.checked;localStorage.setItem("lux-set",JSON.stringify(S));location.reload()};
 $("#server").value=S.server||"";$("#server").onchange=e=>{S.server=e.target.value.trim().replace(/\/+$/,"");localStorage.setItem("lux-set",JSON.stringify(S));location.reload()};
